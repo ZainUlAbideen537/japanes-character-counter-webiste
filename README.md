@@ -39,7 +39,15 @@ npm run build
 - Build output directory: `out`
 - Production branch: `main`
 
-Do not attach a custom domain or deploy to production without the
-owner's approval. Final domain, brand name and contact email are
-still pending owner confirmation (PRD section 20); no placeholder
-values are shipped.
+The site is deployed to Cloudflare Pages (project
+`japanese-character-counter`, direct upload) at
+https://japanese-character-counter-bfp.pages.dev. To deploy a new
+build after owner approval:
+
+```bash
+npm run deploy
+```
+
+Do not attach a custom domain without the owner's approval. Final
+domain, brand name and contact email are still pending owner
+confirmation (PRD section 20); no placeholder values are shipped.
