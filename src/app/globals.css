@@ -1,0 +1,63 @@
+@import "tailwindcss";
+
+@theme inline {
+  --color-sakura-bg: #fdf7f5;
+  --color-sakura-surface: #ffffff;
+  --color-sakura-primary: #5546a5;
+  --color-sakura-primary-hover: #44368f;
+  --color-sakura-accent: #f28b82;
+  --color-sakura-soft: #fce8e6;
+  --color-sakura-text: #25243a;
+  --color-sakura-muted: #777384;
+  --color-sakura-border: #e5e0ec;
+  --color-sakura-success: #287a55;
+  --color-sakura-error: #b42318;
+  --font-sans:
+    "Noto Sans JP", "Hiragino Kaku Gothic ProN", "Hiragino Sans", "Yu Gothic UI",
+    "Yu Gothic", Meiryo, system-ui, sans-serif;
+}
+
+:root {
+  --color-bg: #fdf7f5;
+  --color-surface: #ffffff;
+  --color-primary: #5546a5;
+  --color-primary-hover: #44368f;
+  --color-accent: #f28b82;
+  --color-soft: #fce8e6;
+  --color-text: #25243a;
+  --color-muted: #777384;
+  --color-border: #e5e0ec;
+  --color-success: #287a55;
+  --color-error: #b42318;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  background: var(--color-bg);
+  color: var(--color-text);
+  font-family:
+    "Noto Sans JP", "Hiragino Kaku Gothic ProN", "Hiragino Sans", "Yu Gothic UI",
+    "Yu Gothic", Meiryo, system-ui, sans-serif;
+  line-height: 1.7;
+}
+
+:focus-visible {
+  outline: 3px solid var(--color-primary);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

@@ -1,0 +1,5 @@
+PRD.md
+package-lock.json
+.next/
+out/
+node_modules/
