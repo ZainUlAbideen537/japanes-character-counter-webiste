@@ -3,9 +3,11 @@
 Japanese-only character counter website. The master specification is
 [PRD.md](./PRD.md) — read it before making changes.
 
-Current state: Phase 0–2 baseline (project scaffold, counting engine,
-main counter UI). SEO/content pages and the other tool pages are
-intentionally deferred; see PRD section 19 for the phased roadmap.
+Current state: main counter topic complete for review — Phase 0–2
+baseline plus competitor/forum audit gaps (see
+docs/competitor-audit-2026-12-16.md). SEO/content pages and the
+other tool pages are intentionally deferred, one topic at a time;
+see PRD section 19 for the phased roadmap.
 
 ## Local setup
 

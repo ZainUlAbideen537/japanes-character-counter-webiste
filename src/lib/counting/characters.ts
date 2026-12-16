@@ -28,6 +28,20 @@ export function countCodePointsWithoutWhitespace(text: string): number {
 export interface CustomCountOptions {
   includeWhitespace: boolean;
   includeLineBreaks: boolean;
+  /** Remove emoji code points (pictographs, skin tones, ZWJ, VS16). */
+  excludeEmoji?: boolean;
+  /** Remove punctuation (category P) and symbols (category S). */
+  excludePunctuationSymbols?: boolean;
+  /** Remove HTML tags such as <p>...</p> before counting. */
+  excludeHtmlTags?: boolean;
+}
+
+const EMOJI_RE = /[\p{Extended_Pictographic}\p{Emoji_Modifier}\u200D\uFE0F]/gu;
+const PUNCTUATION_SYMBOL_RE = /[\p{P}\p{S}]/gu;
+const HTML_TAG_RE = /<[^>]*>/g;
+
+export function stripHtmlTags(text: string): string {
+  return text.replace(HTML_TAG_RE, "");
 }
 
 /**
@@ -37,6 +51,15 @@ export interface CustomCountOptions {
  */
 export function countCustom(text: string, options: CustomCountOptions): number {
   let result = text;
+  if (options.excludeHtmlTags) {
+    result = stripHtmlTags(result);
+  }
+  if (options.excludeEmoji) {
+    result = result.replace(EMOJI_RE, "");
+  }
+  if (options.excludePunctuationSymbols) {
+    result = result.replace(PUNCTUATION_SYMBOL_RE, "");
+  }
   if (!options.includeLineBreaks) {
     result = result.replace(LINE_BREAK_RE, "");
   }

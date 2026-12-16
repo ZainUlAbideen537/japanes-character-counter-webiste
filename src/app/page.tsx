@@ -85,6 +85,23 @@ export default function HomePage() {
               </dd>
             </div>
             <div>
+              <dt className="font-bold">サイトによって数が違う理由</dt>
+              <dd className="text-sm text-sakura-muted">
+                絵文字は数え方で数が変わります。家族の絵文字は、見た目では1文字でも、
+                コードポイントでは7文字、UTF-16単位では11単位になります。
+                このサイトでは「表示上の文字数」「文字数」「UTF-16単位」を分けて表示するので、
+                他のサイトやアプリと数が違うときは、どの数え方かを確認できます。
+              </dd>
+            </div>
+            <div>
+              <dt className="font-bold">原稿用紙・読む時間</dt>
+              <dd className="text-sm text-sakura-muted">
+                原稿用紙は400字詰めで何枚になるかの目安です。空のマスや字下げの扱いは
+                学校や出版社で違うため、提出先の決まりを優先してください。
+                読む時間は分速600字、音読時間は分速300字で計算した目安です。
+              </dd>
+            </div>
+            <div>
               <dt className="font-bold">全角・半角</dt>
               <dd className="text-sm text-sakura-muted">
                 かな・漢字・全角記号などを全角、半角英数字・半角カタカナなどを半角として数えます。

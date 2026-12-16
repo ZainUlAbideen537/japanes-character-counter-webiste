@@ -1,7 +1,12 @@
 "use client";
 
 import { useMemo, useRef, useState } from "react";
-import { analyzeText, countCustom } from "@/lib/counting";
+import {
+  analyzeText,
+  countCustom,
+  countOccurrences,
+  wordFrequency,
+} from "@/lib/counting";
 
 type LimitMetric = "all" | "noWhitespace" | "grapheme" | "custom";
 
@@ -14,7 +19,7 @@ function StatCard({
   primary = false,
 }: {
   label: string;
-  value: number;
+  value: number | string;
   note?: string;
   primary?: boolean;
 }) {
@@ -29,9 +34,9 @@ function StatCard({
         className={`mt-1 font-bold tabular-nums text-sakura-text ${
           primary ? "text-3xl sm:text-4xl" : "text-2xl"
         }`}
-        aria-label={`${label} ${fmt(value)}`}
+        aria-label={`${label} ${typeof value === "number" ? fmt(value) : value}`}
       >
-        {fmt(value)}
+        {typeof value === "number" ? fmt(value) : value}
       </p>
       {note ? <p className="mt-1 text-xs text-sakura-muted">{note}</p> : null}
     </div>
@@ -44,6 +49,10 @@ export default function MainCounter() {
   const [showAdvanced, setShowAdvanced] = useState(true);
   const [includeWhitespace, setIncludeWhitespace] = useState(true);
   const [includeLineBreaks, setIncludeLineBreaks] = useState(true);
+  const [excludeEmoji, setExcludeEmoji] = useState(false);
+  const [excludePunctuationSymbols, setExcludePunctuationSymbols] = useState(false);
+  const [excludeHtmlTags, setExcludeHtmlTags] = useState(false);
+  const [trackWord, setTrackWord] = useState("");
   const [limitInput, setLimitInput] = useState("");
   const [limitMetric, setLimitMetric] = useState<LimitMetric>("all");
   const [status, setStatus] = useState<{
@@ -51,11 +60,32 @@ export default function MainCounter() {
     message: string;
   } | null>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   const stats = useMemo(() => analyzeText(text), [text]);
   const customCount = useMemo(
-    () => countCustom(text, { includeWhitespace, includeLineBreaks }),
-    [text, includeWhitespace, includeLineBreaks],
+    () =>
+      countCustom(text, {
+        includeWhitespace,
+        includeLineBreaks,
+        excludeEmoji,
+        excludePunctuationSymbols,
+        excludeHtmlTags,
+      }),
+    [
+      text,
+      includeWhitespace,
+      includeLineBreaks,
+      excludeEmoji,
+      excludePunctuationSymbols,
+      excludeHtmlTags,
+    ],
+  );
+
+  const frequentWords = useMemo(() => wordFrequency(text), [text]);
+  const trackedCount = useMemo(
+    () => countOccurrences(text, trackWord),
+    [text, trackWord],
   );
 
   const limitValue = useMemo(() => {
@@ -156,6 +186,58 @@ export default function MainCounter() {
     setStatus({ kind: "success", message: "テキストファイルとして保存しました。" });
   };
 
+  const handleFileOpen = async (file: File | undefined) => {
+    if (!file) return;
+    try {
+      const content = await file.text();
+      setPreviousText(text === "" ? null : text);
+      setText(content);
+      setStatus({
+        kind: "success",
+        message: "ファイルの文章を読み込みました。ファイルは外に送信されていません。",
+      });
+    } catch {
+      setStatus({
+        kind: "error",
+        message: "ファイルを読み込めませんでした。テキストファイルを選んでください。",
+      });
+    }
+  };
+
+  const handleCsvExport = () => {
+    const rows: Array<[string, string | number]> = [
+      ["項目", "数"],
+      ["文字数", stats.codePoints],
+      ["空白を除いた文字数", stats.codePointsNoWhitespace],
+      ["表示上の文字数", stats.graphemes],
+      ["単語数", stats.words],
+      ["UTF-8バイト数", stats.bytes],
+      ["UTF-16単位", stats.utf16Units],
+      ["行数", stats.lines],
+      ["段落数", stats.paragraphs],
+      ["文数（推定）", stats.sentences],
+      ["ひらがな", stats.hiragana],
+      ["カタカナ", stats.katakana],
+      ["漢字", stats.kanji],
+      ["英字", stats.latin],
+      ["数字", stats.numeric],
+      ["全角文字", stats.fullWidth],
+      ["半角文字", stats.halfWidth],
+      ["原稿用紙400字詰め（枚）", stats.manuscriptSheets400],
+    ];
+    const csv = "\uFEFF" + rows.map((row) => row.join(",")).join("\r\n");
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "character-counter-stats.csv";
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    setStatus({ kind: "success", message: "統計をCSVファイルとして保存しました。" });
+  };
+
   const handleSelectAll = () => {
     const el = textareaRef.current;
     if (!el) return;
@@ -187,19 +269,54 @@ export default function MainCounter() {
     { label: "UTF-8バイト数", value: stats.bytes, note: "バイト単位の大きさ" },
   ];
 
-  const advancedStats = [
+  const ratio = (value: number) =>
+    stats.codePointsNoWhitespace === 0
+      ? "割合 0%"
+      : `割合 ${Math.round((value / stats.codePointsNoWhitespace) * 100)}%`;
+
+  const advancedStats: Array<{ label: string; value: number | string; note?: string }> = [
     { label: "行数", value: stats.lines },
     { label: "段落数", value: stats.paragraphs },
     { label: "文数（推定）", value: stats.sentences },
-    { label: "ひらがな", value: stats.hiragana },
-    { label: "カタカナ", value: stats.katakana },
-    { label: "漢字", value: stats.kanji },
+    { label: "ひらがな", value: stats.hiragana, note: ratio(stats.hiragana) },
+    { label: "カタカナ", value: stats.katakana, note: ratio(stats.katakana) },
+    { label: "漢字", value: stats.kanji, note: ratio(stats.kanji) },
     { label: "英字", value: stats.latin },
     { label: "数字", value: stats.numeric },
     { label: "全角文字", value: stats.fullWidth },
     { label: "半角文字", value: stats.halfWidth },
+    {
+      label: "半角を0.5文字として",
+      value: stats.halfWidthAsHalf,
+      note: "全角1・半角0.5で換算",
+    },
     { label: "句読点・記号", value: stats.punctuation },
     { label: "空白・改行", value: stats.whitespace },
+    {
+      label: "UTF-16単位",
+      value: stats.utf16Units,
+      note: "絵文字を2以上と数える方式",
+    },
+    {
+      label: "原稿用紙（400字詰め）",
+      value: `${fmt(stats.manuscriptSheets400)}枚`,
+      note:
+        stats.codePoints === 0
+          ? "400字で1枚の目安"
+          : `あと${fmt(stats.manuscriptRemaining400)}字で次の1枚（目安）`,
+    },
+    {
+      label: "読む時間（目安）",
+      value: `${fmt(stats.readingTimeSeconds)}秒`,
+      note: "分速600字で計算",
+    },
+    {
+      label: "音読時間（目安）",
+      value: `${fmt(stats.speechTimeSeconds)}秒`,
+      note: "分速300字で計算",
+    },
+    { label: "1行あたりの平均", value: stats.averageCharsPerLine, note: "文字／行" },
+    { label: "最も長い文", value: stats.longestSentenceChars, note: "文字（推定）" },
   ];
 
   return (
@@ -222,27 +339,52 @@ export default function MainCounter() {
             onChange={(event) => handleChange(event.target.value)}
             placeholder="ここに文章を入力、または貼り付けてください。"
             rows={10}
-            className="mt-4 w-full resize-y rounded-2xl border border-sakura-border bg-white p-4 text-base leading-relaxed text-sakura-text placeholder:text-sakura-muted"
+            className="mt-4 w-full resize-y rounded-2xl border border-sakura-border bg-sakura-surface p-4 text-base leading-relaxed text-sakura-text placeholder:text-sakura-muted"
           />
           <div className="mt-4 flex flex-wrap items-center gap-2 sm:gap-3">
             <button
               type="button"
               onClick={handleCopy}
-              className="min-h-11 rounded-xl bg-sakura-primary px-5 py-2.5 font-bold text-white transition hover:bg-sakura-primary-hover"
+              className="min-h-11 rounded-xl bg-sakura-primary px-5 py-2.5 font-bold text-sakura-on-primary transition hover:bg-sakura-primary-hover"
             >
               テキストをコピー
             </button>
             <button
               type="button"
               onClick={handleDownload}
-              className="min-h-11 rounded-xl border border-sakura-primary bg-white px-5 py-2.5 font-bold text-sakura-primary transition hover:bg-sakura-soft"
+              className="min-h-11 rounded-xl border border-sakura-primary bg-sakura-surface px-5 py-2.5 font-bold text-sakura-primary transition hover:bg-sakura-soft"
             >
               .txtで保存
             </button>
             <button
               type="button"
+              onClick={() => fileInputRef.current?.click()}
+              className="min-h-11 rounded-xl border border-sakura-border bg-sakura-surface px-5 py-2.5 font-bold text-sakura-text transition hover:bg-sakura-soft"
+            >
+              ファイルを開く
+            </button>
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept=".txt,text/plain"
+              className="sr-only"
+              aria-label="テキストファイルを選ぶ"
+              onChange={(event) => {
+                void handleFileOpen(event.target.files?.[0]);
+                event.target.value = "";
+              }}
+            />
+            <button
+              type="button"
+              onClick={handleCsvExport}
+              className="min-h-11 rounded-xl border border-sakura-border bg-sakura-surface px-5 py-2.5 font-bold text-sakura-text transition hover:bg-sakura-soft"
+            >
+              統計をCSVで保存
+            </button>
+            <button
+              type="button"
               onClick={handleSelectAll}
-              className="min-h-11 rounded-xl border border-sakura-border bg-white px-5 py-2.5 font-bold text-sakura-text transition hover:bg-sakura-soft"
+              className="min-h-11 rounded-xl border border-sakura-border bg-sakura-surface px-5 py-2.5 font-bold text-sakura-text transition hover:bg-sakura-soft"
             >
               全選択
             </button>
@@ -250,7 +392,7 @@ export default function MainCounter() {
               <button
                 type="button"
                 onClick={handleUndo}
-                className="min-h-11 rounded-xl border border-sakura-primary bg-sakura-soft px-5 py-2.5 font-bold text-sakura-primary transition hover:bg-white"
+                className="min-h-11 rounded-xl border border-sakura-primary bg-sakura-soft px-5 py-2.5 font-bold text-sakura-primary transition hover:bg-sakura-soft"
               >
                 元に戻す
               </button>
@@ -258,7 +400,7 @@ export default function MainCounter() {
             <button
               type="button"
               onClick={handleClear}
-              className="ml-auto min-h-11 rounded-xl border border-sakura-border bg-white px-5 py-2.5 font-bold text-sakura-error transition hover:bg-sakura-soft"
+              className="ml-auto min-h-11 rounded-xl border border-sakura-border bg-sakura-surface px-5 py-2.5 font-bold text-sakura-error transition hover:bg-sakura-soft"
             >
               クリア
             </button>
@@ -329,6 +471,33 @@ export default function MainCounter() {
                 />
                 詳細統計を表示する
               </label>
+              <label className="flex min-h-11 cursor-pointer items-center gap-3">
+                <input
+                  type="checkbox"
+                  checked={excludeEmoji}
+                  onChange={(event) => setExcludeEmoji(event.target.checked)}
+                  className="h-5 w-5 accent-[#5546A5]"
+                />
+                絵文字を除く
+              </label>
+              <label className="flex min-h-11 cursor-pointer items-center gap-3">
+                <input
+                  type="checkbox"
+                  checked={excludePunctuationSymbols}
+                  onChange={(event) => setExcludePunctuationSymbols(event.target.checked)}
+                  className="h-5 w-5 accent-[#5546A5]"
+                />
+                句読点・記号を除く
+              </label>
+              <label className="flex min-h-11 cursor-pointer items-center gap-3">
+                <input
+                  type="checkbox"
+                  checked={excludeHtmlTags}
+                  onChange={(event) => setExcludeHtmlTags(event.target.checked)}
+                  className="h-5 w-5 accent-[#5546A5]"
+                />
+                HTMLタグを除く
+              </label>
             </div>
             <p className="mt-3 text-sm text-sakura-muted">
               この設定で数えると{" "}
@@ -347,7 +516,7 @@ export default function MainCounter() {
               id="limit-metric"
               value={limitMetric}
               onChange={(event) => setLimitMetric(event.target.value as LimitMetric)}
-              className="mt-2 min-h-11 w-full rounded-xl border border-sakura-border bg-white px-3 py-2.5"
+              className="mt-2 min-h-11 w-full rounded-xl border border-sakura-border bg-sakura-surface px-3 py-2.5"
             >
               <option value="all">文字数（空白・改行を含む）</option>
               <option value="noWhitespace">空白を除いた文字数</option>
@@ -365,7 +534,7 @@ export default function MainCounter() {
               value={limitInput}
               onChange={(event) => setLimitInput(event.target.value)}
               placeholder="例：400"
-              className="mt-2 min-h-11 w-full rounded-xl border border-sakura-border bg-white px-3 py-2.5"
+              className="mt-2 min-h-11 w-full rounded-xl border border-sakura-border bg-sakura-surface px-3 py-2.5"
             />
             {limitValue !== null && remaining !== null ? (
               <div className="mt-4">
@@ -419,11 +588,95 @@ export default function MainCounter() {
           </h2>
           <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4">
             {advancedStats.map((item) => (
-              <StatCard key={item.label} label={item.label} value={item.value} />
+              <StatCard
+                key={item.label}
+                label={item.label}
+                value={item.value}
+                note={item.note}
+              />
             ))}
           </div>
         </section>
       ) : null}
+
+      <section
+        aria-labelledby="words-heading"
+        className="mt-6 rounded-[20px] border border-sakura-border bg-sakura-surface p-4 shadow-[0_2px_12px_rgba(85,70,165,0.06)] sm:p-6"
+      >
+        <h2 id="words-heading" className="text-xl font-bold">
+          言葉の出現回数
+        </h2>
+        <div className="mt-4 grid gap-6 md:grid-cols-2">
+          <div>
+            <label htmlFor="track-word" className="font-bold">
+              数えたい言葉
+            </label>
+            <input
+              id="track-word"
+              type="text"
+              value={trackWord}
+              onChange={(event) => setTrackWord(event.target.value)}
+              placeholder="例：レポート"
+              className="mt-2 min-h-11 w-full rounded-xl border border-sakura-border bg-sakura-surface px-3 py-2.5"
+            />
+            <p className="mt-3 text-sm text-sakura-muted" aria-live="polite">
+              {trackWord === "" ? (
+                "言葉を入力すると、文章の中に何回出てくるかを表示します。"
+              ) : (
+                <>
+                  「{trackWord}」は{" "}
+                  <strong className="text-2xl tabular-nums text-sakura-text">
+                    {fmt(trackedCount)}
+                  </strong>{" "}
+                  回出てきます。
+                </>
+              )}
+            </p>
+          </div>
+          <div>
+            <p className="font-bold">よく使う言葉</p>
+            {frequentWords.length === 0 ? (
+              <p className="mt-3 text-sm text-sakura-muted">
+                文章を入力すると、よく使う言葉が表示されます。
+              </p>
+            ) : (
+              <ul className="mt-3 flex flex-wrap gap-2">
+                {frequentWords.map((item) => (
+                  <li
+                    key={item.word}
+                    className="rounded-full bg-sakura-soft px-3 py-1.5 text-sm font-bold text-sakura-primary"
+                  >
+                    {item.word} × {fmt(item.count)}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        </div>
+      </section>
+
+      <div
+        aria-hidden="true"
+        className="fixed inset-x-0 bottom-0 z-10 border-t border-sakura-border bg-sakura-surface/95 px-4 py-2 backdrop-blur sm:hidden"
+      >
+        <p className="flex items-baseline justify-between text-sm">
+          <span>
+            文字数{" "}
+            <strong className="text-xl tabular-nums">{fmt(stats.codePoints)}</strong>
+          </span>
+          <span>
+            空白を除く{" "}
+            <strong className="text-xl tabular-nums">
+              {fmt(stats.codePointsNoWhitespace)}
+            </strong>
+          </span>
+          <span>
+            表示上{" "}
+            <strong className="text-xl tabular-nums">{fmt(stats.graphemes)}</strong>
+          </span>
+        </p>
+      </div>
+      <div aria-hidden="true" className="h-14 sm:hidden" />
     </div>
   );
 }

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import Link from "next/link";
+import ThemeToggle from "@/components/ThemeToggle";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -70,6 +71,9 @@ export default function RootLayout({ children }: { children: ReactNode }) {
                   >
                     数え方
                   </Link>
+                </li>
+                <li>
+                  <ThemeToggle />
                 </li>
               </ul>
             </nav>

@@ -10,7 +10,7 @@ export default function NotFound() {
       </p>
       <Link
         href="/"
-        className="mt-8 inline-flex min-h-11 items-center rounded-xl bg-sakura-primary px-6 py-3 font-bold text-white hover:bg-sakura-primary-hover"
+        className="mt-8 inline-flex min-h-11 items-center rounded-xl bg-sakura-primary px-6 py-3 font-bold text-sakura-on-primary hover:bg-sakura-primary-hover"
       >
         文字数カウンターへ戻る
       </Link>

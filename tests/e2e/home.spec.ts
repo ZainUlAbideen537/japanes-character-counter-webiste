@@ -83,3 +83,46 @@ test("404 page is Japanese", async ({ page }) => {
     page.getByRole("heading", { name: "ページが見つかりませんでした" }),
   ).toBeVisible();
 });
+
+test("audit gap features work", async ({ page }) => {
+  await page.goto("/");
+  await page
+    .getByLabel("文章を入力してください")
+    .fill("ひらがな カタカナ 漢字 ABC 123　👨‍👩‍👧‍👦👍🏽");
+  await expect(page.getByLabel("表示上の文字数 23")).toBeVisible();
+  await expect(page.getByLabel("UTF-16単位 36")).toBeVisible();
+  await expect(page.getByLabel("原稿用紙（400字詰め） 1枚")).toBeVisible();
+  await page.getByLabel("絵文字を除く").check();
+  await expect(page.getByText("この設定で数えると 21 文字です。")).toBeVisible();
+});
+
+test("word tracker and frequent words", async ({ page }) => {
+  await page.goto("/");
+  await page
+    .getByLabel("文章を入力してください")
+    .fill("文字数を数える。文字数を数える。");
+  await page.getByLabel("数えたい言葉").fill("文字数");
+  await expect(page.getByText("回出てきます。")).toBeVisible();
+  await expect(page.getByText("文字数 × 2")).toBeVisible();
+});
+
+test("file open reads a local text file", async ({ page }) => {
+  await page.goto("/");
+  await page.getByLabel("テキストファイルを選ぶ").setInputFiles({
+    name: "test.txt",
+    mimeType: "text/plain",
+    buffer: Buffer.from("ファイルの文章です。", "utf-8"),
+  });
+  await expect(page.getByLabel("文章を入力してください")).toHaveValue(
+    "ファイルの文章です。",
+  );
+  await expect(page.getByText(/読み込みました/)).toBeVisible();
+});
+
+test("dark mode toggle", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "暗い表示" }).click();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+  await page.getByRole("button", { name: "明るい表示" }).click();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+});
