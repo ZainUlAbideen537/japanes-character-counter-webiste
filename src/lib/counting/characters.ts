@@ -37,7 +37,7 @@ export interface CustomCountOptions {
 }
 
 const EMOJI_RE = /[\p{Extended_Pictographic}\p{Emoji_Modifier}\u200D\uFE0F]/gu;
-const PUNCTUATION_SYMBOL_RE = /[\p{P}\p{S}]/gu;
+const PUNCTUATION_SYMBOL_RE = /(?![\p{Extended_Pictographic}])[\p{P}\p{S}]/gu;
 const HTML_TAG_RE = /<[^>]*>/g;
 
 export function stripHtmlTags(text: string): string {

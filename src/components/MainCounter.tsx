@@ -132,10 +132,14 @@ export default function MainCounter() {
   }, []);
 
   useEffect(() => {
+    queueMicrotask(() => setSelectionCount(0));
+  }, [text]);
+
+  useEffect(() => {
     const el = textareaRef.current;
     if (!el) return;
     el.style.height = "auto";
-    el.style.height = `${Math.min(Math.max(el.scrollHeight, 128), 288)}px`;
+    el.style.height = `${Math.min(Math.max(el.scrollHeight, 112), 240)}px`;
   }, [text]);
 
   const persistHistory = (entries: HistoryEntry[]) => {
@@ -178,8 +182,17 @@ export default function MainCounter() {
       });
   };
 
+  const autoSaveBaselineRef = useRef<string | null>(null);
   useEffect(() => {
-    if (!autoSaveHistory || text.trim() === "") return;
+    if (!autoSaveHistory) {
+      autoSaveBaselineRef.current = null;
+      return;
+    }
+    if (autoSaveBaselineRef.current === null) {
+      autoSaveBaselineRef.current = text;
+      return;
+    }
+    if (text === autoSaveBaselineRef.current || text.trim() === "") return;
     const timer = window.setTimeout(() => saveToHistory(text, true), 2000);
     return () => window.clearTimeout(timer);
   }, [autoSaveHistory, text]);
@@ -279,7 +292,12 @@ export default function MainCounter() {
 
   const handlePaste = async () => {
     try {
-      const clipboardText = await navigator.clipboard.readText();
+      const clipboardText = await Promise.race([
+        navigator.clipboard.readText(),
+        new Promise<never>((_, reject) =>
+          window.setTimeout(() => reject(new Error("timeout")), 3000),
+        ),
+      ]);
       if (clipboardText === "") {
         setStatus({ kind: "error", message: "クリップボードに文章がありません。" });
         return;
@@ -377,6 +395,7 @@ export default function MainCounter() {
     if (!el) return;
     el.focus();
     el.select();
+    setSelectionCount(graphemeSegments(text).length);
   };
 
   const primaryStats = [
@@ -497,7 +516,7 @@ export default function MainCounter() {
             }}
             placeholder="ここに文章を入力、または貼り付けてください。"
             rows={5}
-            className="mt-3 h-32 w-full resize-y overflow-y-auto rounded-2xl border border-sakura-border bg-sakura-surface p-4 text-base leading-relaxed text-sakura-text placeholder:text-sakura-muted sm:h-40"
+            className="mt-3 h-32 w-full resize-y overflow-y-auto rounded-2xl border border-sakura-border bg-sakura-surface p-4 text-base leading-relaxed text-sakura-text placeholder:text-sakura-muted sm:h-32"
           />
           <div className="mt-4 flex flex-wrap items-center gap-2 sm:gap-3">
             <button
@@ -1104,19 +1123,22 @@ export default function MainCounter() {
             aria-label="原稿用紙プレビュー"
             className="mt-4 overflow-x-auto rounded-2xl border border-sakura-border bg-sakura-soft p-4"
           >
-            <div
-              className="mx-auto grid w-max grid-flow-col grid-rows-[repeat(20,minmax(0,1fr))] gap-0 [direction:rtl]"
-              style={{ writingMode: "vertical-rl" }}
-            >
-              {Array.from({ length: 400 }, (_, index) => (
-                <span
-                  key={index}
-                  className="flex h-7 w-7 items-center justify-center border border-sakura-border bg-sakura-surface text-sm text-sakura-text"
-                >
-                  {manuscriptPreview[index] === "\n"
-                    ? ""
-                    : (manuscriptPreview[index] ?? "")}
-                </span>
+            <div className="mx-auto flex w-max flex-row-reverse">
+              {Array.from({ length: 20 }, (_, column) => (
+                <div key={column} className="flex flex-col">
+                  {Array.from({ length: 20 }, (_, row) => {
+                    const index = column * 20 + row;
+                    const char = manuscriptPreview[index];
+                    return (
+                      <span
+                        key={row}
+                        className="flex h-7 w-7 items-center justify-center overflow-hidden border border-sakura-border bg-sakura-surface text-sm text-sakura-text"
+                      >
+                        {char === "\n" ? "" : (char ?? "")}
+                      </span>
+                    );
+                  })}
+                </div>
               ))}
             </div>
           </div>
@@ -1157,7 +1179,7 @@ export default function MainCounter() {
                 >
                   <p className="text-xs text-sakura-muted">
                     {new Date(entry.savedAt).toLocaleString("ja-JP")}・
-                    {fmt(graphemeSegments(entry.text).length)}文字
+                    表示上{fmt(graphemeSegments(entry.text).length)}文字
                   </p>
                   <p className="mt-1 line-clamp-2 text-sm">{entry.text}</p>
                   <div className="mt-2 flex flex-wrap gap-2">
