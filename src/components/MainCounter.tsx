@@ -89,6 +89,7 @@ export default function MainCounter() {
   const [showByteStats, setShowByteStats] = useState(true);
   const [history, setHistory] = useState<HistoryEntry[]>([]);
   const [autoSaveHistory, setAutoSaveHistory] = useState(false);
+  const [showHistory, setShowHistory] = useState(false);
   const [limitInput, setLimitInput] = useState("");
   const [limitMetric, setLimitMetric] = useState<LimitMetric>("all");
   const [status, setStatus] = useState<{
@@ -576,13 +577,19 @@ export default function MainCounter() {
               type="button"
               onClick={() => {
                 saveToHistory(text);
-                document
-                  .getElementById("history-heading")
-                  ?.scrollIntoView({ behavior: "smooth", block: "start" });
+                setShowHistory(true);
               }}
               className="min-h-11 rounded-xl border border-sakura-border bg-sakura-surface px-5 py-2.5 font-bold text-sakura-text transition hover:bg-sakura-soft"
             >
               履歴に保存
+            </button>
+            <button
+              type="button"
+              aria-expanded={showHistory}
+              onClick={() => setShowHistory((value) => !value)}
+              className="min-h-11 rounded-xl border border-sakura-primary bg-sakura-surface px-5 py-2.5 font-bold text-sakura-primary transition hover:bg-sakura-soft"
+            >
+              {showHistory ? "履歴を閉じる" : "履歴を見る"}
             </button>
             {previousText !== null ? (
               <button
@@ -622,6 +629,92 @@ export default function MainCounter() {
           </div>
         </div>
       </section>
+
+      {showHistory ? (
+      <section
+        aria-labelledby="history-heading"
+        className="mt-4 rounded-2xl border border-sakura-border bg-sakura-bg p-4"
+      >
+        <h2 id="history-heading" className="text-lg font-bold">
+          履歴（この端末だけに保存）
+        </h2>
+        <p className="mt-2 text-sm text-sakura-muted">
+          履歴はこのブラウザの中だけに保存され、サーバーには送信されません。ほかの人には見えません。最大{HISTORY_LIMIT}件まで保存できます。
+        </p>
+        <label className="mt-3 flex min-h-11 cursor-pointer items-center gap-3">
+          <input
+            type="checkbox"
+            checked={autoSaveHistory}
+            onChange={(event) => setAutoSaveHistory(event.target.checked)}
+            className="h-5 w-5 accent-[#5546A5]"
+          />
+          入力中に自動で履歴に保存する
+        </label>
+        {history.length === 0 ? (
+          <p className="mt-3 text-sm text-sakura-muted">
+            まだ履歴がありません。文章を入力して「履歴に保存」を押してください。
+          </p>
+        ) : (
+          <>
+            <ul className="mt-4 space-y-3">
+              {history.map((entry) => (
+                <li
+                  key={entry.id}
+                  className="rounded-2xl border border-sakura-border bg-sakura-surface p-3"
+                >
+                  <p className="text-xs text-sakura-muted">
+                    {new Date(entry.savedAt).toLocaleString("ja-JP")}・
+                    表示上{fmt(graphemeSegments(entry.text).length)}文字
+                  </p>
+                  <p className="mt-1 line-clamp-2 text-sm">{entry.text}</p>
+                  <div className="mt-2 flex flex-wrap gap-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setPreviousText(text === "" ? null : text);
+                        setText(entry.text);
+                        setStatus({
+                          kind: "success",
+                          message: "履歴の文章を読み込みました。",
+                        });
+                        textareaRef.current?.focus();
+                      }}
+                      className="min-h-11 rounded-xl border border-sakura-primary bg-sakura-surface px-4 py-2 text-sm font-bold text-sakura-primary transition hover:bg-sakura-soft"
+                    >
+                      この文章を使う
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        persistHistory(history.filter((item) => item.id !== entry.id))
+                      }
+                      className="min-h-11 rounded-xl border border-sakura-border bg-sakura-surface px-4 py-2 text-sm font-bold text-sakura-error transition hover:bg-sakura-soft"
+                    >
+                      削除
+                    </button>
+                  </div>
+                </li>
+              ))}
+            </ul>
+            <button
+              type="button"
+              onClick={() => {
+                persistHistory([]);
+                try {
+                  window.localStorage.removeItem(HISTORY_KEY);
+                } catch {
+                  // Nothing else to clear.
+                }
+                setStatus({ kind: "success", message: "履歴をすべて削除しました。" });
+              }}
+              className="mt-4 min-h-11 rounded-xl border border-sakura-border bg-sakura-surface px-5 py-2.5 font-bold text-sakura-error transition hover:bg-sakura-soft"
+            >
+              履歴をすべて削除
+            </button>
+          </>
+        )}
+      </section>
+      ) : null}
 
       <section
         aria-label="主な数"
@@ -1145,90 +1238,6 @@ export default function MainCounter() {
         ) : null}
       </section>
 
-
-      <section
-        aria-labelledby="history-heading"
-        className="mt-4 scroll-mt-24 rounded-[20px] border border-sakura-border bg-sakura-surface p-4 shadow-[0_2px_12px_rgba(85,70,165,0.06)] sm:p-5"
-      >
-        <h2 id="history-heading" className="text-lg font-bold">
-          履歴（この端末だけに保存）
-        </h2>
-        <p className="mt-2 text-sm text-sakura-muted">
-          履歴はこのブラウザの中だけに保存され、サーバーには送信されません。ほかの人には見えません。最大{HISTORY_LIMIT}件まで保存できます。
-        </p>
-        <label className="mt-3 flex min-h-11 cursor-pointer items-center gap-3">
-          <input
-            type="checkbox"
-            checked={autoSaveHistory}
-            onChange={(event) => setAutoSaveHistory(event.target.checked)}
-            className="h-5 w-5 accent-[#5546A5]"
-          />
-          入力中に自動で履歴に保存する
-        </label>
-        {history.length === 0 ? (
-          <p className="mt-3 text-sm text-sakura-muted">
-            まだ履歴がありません。文章を入力して「履歴に保存」を押してください。
-          </p>
-        ) : (
-          <>
-            <ul className="mt-4 space-y-3">
-              {history.map((entry) => (
-                <li
-                  key={entry.id}
-                  className="rounded-2xl border border-sakura-border bg-sakura-surface p-3"
-                >
-                  <p className="text-xs text-sakura-muted">
-                    {new Date(entry.savedAt).toLocaleString("ja-JP")}・
-                    表示上{fmt(graphemeSegments(entry.text).length)}文字
-                  </p>
-                  <p className="mt-1 line-clamp-2 text-sm">{entry.text}</p>
-                  <div className="mt-2 flex flex-wrap gap-2">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setPreviousText(text === "" ? null : text);
-                        setText(entry.text);
-                        setStatus({
-                          kind: "success",
-                          message: "履歴の文章を読み込みました。",
-                        });
-                        textareaRef.current?.focus();
-                      }}
-                      className="min-h-11 rounded-xl border border-sakura-primary bg-sakura-surface px-4 py-2 text-sm font-bold text-sakura-primary transition hover:bg-sakura-soft"
-                    >
-                      この文章を使う
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        persistHistory(history.filter((item) => item.id !== entry.id))
-                      }
-                      className="min-h-11 rounded-xl border border-sakura-border bg-sakura-surface px-4 py-2 text-sm font-bold text-sakura-error transition hover:bg-sakura-soft"
-                    >
-                      削除
-                    </button>
-                  </div>
-                </li>
-              ))}
-            </ul>
-            <button
-              type="button"
-              onClick={() => {
-                persistHistory([]);
-                try {
-                  window.localStorage.removeItem(HISTORY_KEY);
-                } catch {
-                  // Nothing else to clear.
-                }
-                setStatus({ kind: "success", message: "履歴をすべて削除しました。" });
-              }}
-              className="mt-4 min-h-11 rounded-xl border border-sakura-border bg-sakura-surface px-5 py-2.5 font-bold text-sakura-error transition hover:bg-sakura-soft"
-            >
-              履歴をすべて削除
-            </button>
-          </>
-        )}
-      </section>
 
       <section
         aria-labelledby="reconcile-heading"

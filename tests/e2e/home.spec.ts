@@ -157,6 +157,7 @@ test("history saves on this device only and can be restored and deleted", async 
   await expect(page.getByText("履歴（この端末だけに保存）")).toBeVisible();
   await expect(page.getByText("履歴テストの文章です。").last()).toBeVisible();
   await page.reload();
+  await page.getByRole("button", { name: "履歴を見る" }).click();
   await expect(page.getByText("履歴テストの文章です。").last()).toBeVisible();
   await page.getByRole("button", { name: "この文章を使う" }).click();
   await expect(editor).toHaveValue("履歴テストの文章です。");
