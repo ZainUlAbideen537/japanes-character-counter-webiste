@@ -18,25 +18,25 @@ export default function HomePage() {
 
       <MainCounter />
 
-      <section id="howto" aria-labelledby="howto-heading" className="mt-14 scroll-mt-6">
-        <h2 id="howto-heading" className="text-2xl font-bold">
+      <section id="howto" aria-labelledby="howto-heading" className="mt-8 scroll-mt-6">
+        <h2 id="howto-heading" className="text-xl font-bold">
           使い方
         </h2>
-        <ol className="mt-5 grid gap-4 sm:grid-cols-3">
-          <li className="rounded-2xl border border-sakura-border bg-sakura-surface p-5">
+        <ol className="mt-4 grid gap-3 sm:grid-cols-3">
+          <li className="rounded-2xl border border-sakura-border bg-sakura-surface p-4">
             <p className="font-bold text-sakura-primary">1. 文章を入力する</p>
             <p className="mt-2 text-sm text-sakura-muted">
               上の入力欄に文章を入力するか、貼り付けてください。入力と同時に数が更新されます。
             </p>
           </li>
-          <li className="rounded-2xl border border-sakura-border bg-sakura-surface p-5">
+          <li className="rounded-2xl border border-sakura-border bg-sakura-surface p-4">
             <p className="font-bold text-sakura-primary">2. 数を確認する</p>
             <p className="mt-2 text-sm text-sakura-muted">
               空白を含む数、空白を除いた数、表示上の数など、目的に合った数を確認してください。
               上限を入力すると残りの文字数も分かります。
             </p>
           </li>
-          <li className="rounded-2xl border border-sakura-border bg-sakura-surface p-5">
+          <li className="rounded-2xl border border-sakura-border bg-sakura-surface p-4">
             <p className="font-bold text-sakura-primary">3. コピー・保存する</p>
             <p className="mt-2 text-sm text-sakura-muted">
               文章はコピーしたり、テキストファイルとして保存したりできます。
@@ -46,11 +46,11 @@ export default function HomePage() {
         </ol>
       </section>
 
-      <section id="method" aria-labelledby="method-heading" className="mt-14 scroll-mt-6">
-        <h2 id="method-heading" className="text-2xl font-bold">
+      <section id="method" aria-labelledby="method-heading" className="mt-8 scroll-mt-6">
+        <h2 id="method-heading" className="text-xl font-bold">
           数え方
         </h2>
-        <div className="mt-5 rounded-[20px] border border-sakura-border bg-sakura-surface p-5 sm:p-6">
+        <div className="mt-4 rounded-[20px] border border-sakura-border bg-sakura-surface p-4 sm:p-5">
           <dl className="space-y-4">
             <div>
               <dt className="font-bold">文字数</dt>

@@ -494,7 +494,7 @@ export default function MainCounter() {
         <h2 id="counter-heading" className="sr-only">
           文字数を数える
         </h2>
-        <div className="rounded-[20px] border border-sakura-border bg-sakura-surface p-4 shadow-[0_8px_32px_rgba(85,70,165,0.08)] sm:p-6">
+        <div className="rounded-[20px] border border-sakura-border bg-sakura-surface p-4 shadow-[0_8px_32px_rgba(85,70,165,0.08)] sm:p-5">
           <label htmlFor="main-text" className="text-base font-bold">
             文章を入力してください
           </label>
@@ -641,16 +641,16 @@ export default function MainCounter() {
 
       <section
         aria-labelledby="options-heading"
-        className="mt-6 rounded-[20px] border border-sakura-border bg-sakura-surface p-4 shadow-[0_2px_12px_rgba(85,70,165,0.06)] sm:p-6"
+        className="mt-4 rounded-[20px] border border-sakura-border bg-sakura-surface p-4 shadow-[0_2px_12px_rgba(85,70,165,0.06)] sm:p-5"
       >
-        <h2 id="options-heading" className="text-xl font-bold">
+        <h2 id="options-heading" className="text-lg font-bold">
           数え方の設定と文字数制限
         </h2>
         <div className="mt-4 grid gap-6 md:grid-cols-2">
           <fieldset>
             <legend className="font-bold">設定で数える文字数</legend>
-            <div className="mt-3 space-y-3">
-              <label className="flex min-h-11 cursor-pointer items-center gap-3">
+            <div className="mt-2 grid gap-x-4 sm:grid-cols-2">
+              <label className="flex min-h-10 cursor-pointer items-center gap-2.5">
                 <input
                   type="checkbox"
                   checked={includeWhitespace}
@@ -659,7 +659,7 @@ export default function MainCounter() {
                 />
                 空白を含める
               </label>
-              <label className="flex min-h-11 cursor-pointer items-center gap-3">
+              <label className="flex min-h-10 cursor-pointer items-center gap-2.5">
                 <input
                   type="checkbox"
                   checked={includeLineBreaks}
@@ -668,7 +668,7 @@ export default function MainCounter() {
                 />
                 改行を含める
               </label>
-              <label className="flex min-h-11 cursor-pointer items-center gap-3">
+              <label className="flex min-h-10 cursor-pointer items-center gap-2.5">
                 <input
                   type="checkbox"
                   checked={showAdvanced}
@@ -677,7 +677,7 @@ export default function MainCounter() {
                 />
                 詳細統計を表示する
               </label>
-              <label className="flex min-h-11 cursor-pointer items-center gap-3">
+              <label className="flex min-h-10 cursor-pointer items-center gap-2.5">
                 <input
                   type="checkbox"
                   checked={excludeEmoji}
@@ -686,7 +686,7 @@ export default function MainCounter() {
                 />
                 絵文字を除く
               </label>
-              <label className="flex min-h-11 cursor-pointer items-center gap-3">
+              <label className="flex min-h-10 cursor-pointer items-center gap-2.5">
                 <input
                   type="checkbox"
                   checked={excludePunctuationSymbols}
@@ -695,7 +695,7 @@ export default function MainCounter() {
                 />
                 句読点・記号を除く
               </label>
-              <label className="flex min-h-11 cursor-pointer items-center gap-3">
+              <label className="flex min-h-10 cursor-pointer items-center gap-2.5">
                 <input
                   type="checkbox"
                   checked={excludeHtmlTags}
@@ -704,7 +704,7 @@ export default function MainCounter() {
                 />
                 HTMLタグを除く
               </label>
-              <label className="flex min-h-11 cursor-pointer items-center gap-3">
+              <label className="flex min-h-10 cursor-pointer items-center gap-2.5">
                 <input
                   type="checkbox"
                   checked={showScriptStats}
@@ -713,7 +713,7 @@ export default function MainCounter() {
                 />
                 文字種の統計を表示する
               </label>
-              <label className="flex min-h-11 cursor-pointer items-center gap-3">
+              <label className="flex min-h-10 cursor-pointer items-center gap-2.5">
                 <input
                   type="checkbox"
                   checked={showByteStats}
@@ -851,11 +851,11 @@ export default function MainCounter() {
       </section>
 
       {showAdvanced ? (
-        <section aria-labelledby="advanced-heading" className="mt-6">
-          <h2 id="advanced-heading" className="text-xl font-bold">
+        <section aria-labelledby="advanced-heading" className="mt-5">
+          <h2 id="advanced-heading" className="text-lg font-bold">
             詳細統計
           </h2>
-          <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4">
+          <div className="mt-3 grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-5">
             {advancedStats.map((item) => (
               <StatCard
                 key={item.label}
@@ -870,9 +870,9 @@ export default function MainCounter() {
 
       <section
         aria-labelledby="words-heading"
-        className="mt-6 rounded-[20px] border border-sakura-border bg-sakura-surface p-4 shadow-[0_2px_12px_rgba(85,70,165,0.06)] sm:p-6"
+        className="mt-4 rounded-[20px] border border-sakura-border bg-sakura-surface p-4 shadow-[0_2px_12px_rgba(85,70,165,0.06)] sm:p-5"
       >
-        <h2 id="words-heading" className="text-xl font-bold">
+        <h2 id="words-heading" className="text-lg font-bold">
           言葉の出現回数
         </h2>
         <div className="mt-4 grid gap-6 md:grid-cols-2">
@@ -927,9 +927,9 @@ export default function MainCounter() {
 
       <section
         aria-labelledby="platform-heading"
-        className="mt-6 rounded-[20px] border border-sakura-border bg-sakura-surface p-4 shadow-[0_2px_12px_rgba(85,70,165,0.06)] sm:p-6"
+        className="mt-4 rounded-[20px] border border-sakura-border bg-sakura-surface p-4 shadow-[0_2px_12px_rgba(85,70,165,0.06)] sm:p-5"
       >
-        <h2 id="platform-heading" className="text-xl font-bold">
+        <h2 id="platform-heading" className="text-lg font-bold">
           投稿先ごとの数え方（目安）
         </h2>
         <div className="mt-4 grid gap-3 sm:grid-cols-3 sm:gap-4">
@@ -977,9 +977,9 @@ export default function MainCounter() {
 
       <section
         aria-labelledby="entry-heading"
-        className="mt-6 rounded-[20px] border border-sakura-border bg-sakura-surface p-4 shadow-[0_2px_12px_rgba(85,70,165,0.06)] sm:p-6"
+        className="mt-4 rounded-[20px] border border-sakura-border bg-sakura-surface p-4 shadow-[0_2px_12px_rgba(85,70,165,0.06)] sm:p-5"
       >
-        <h2 id="entry-heading" className="text-xl font-bold">
+        <h2 id="entry-heading" className="text-lg font-bold">
           エントリーシートの貼り付けチェック（目安）
         </h2>
         <p className="mt-2 text-sm text-sakura-muted">
@@ -1029,9 +1029,9 @@ export default function MainCounter() {
 
       <section
         aria-labelledby="compare-heading"
-        className="mt-6 rounded-[20px] border border-sakura-border bg-sakura-surface p-4 shadow-[0_2px_12px_rgba(85,70,165,0.06)] sm:p-6"
+        className="mt-4 rounded-[20px] border border-sakura-border bg-sakura-surface p-4 shadow-[0_2px_12px_rgba(85,70,165,0.06)] sm:p-5"
       >
-        <h2 id="compare-heading" className="text-xl font-bold">
+        <h2 id="compare-heading" className="text-lg font-bold">
           2つの文章を比べる
         </h2>
         <label htmlFor="compare-text" className="mt-4 block font-bold">
@@ -1042,8 +1042,8 @@ export default function MainCounter() {
           value={compareText}
           onChange={(event) => setCompareText(event.target.value)}
           placeholder="比べたい文章を入力してください。上の文章はそのまま残ります。"
-          rows={5}
-          className="mt-2 w-full resize-y rounded-2xl border border-sakura-border bg-sakura-surface p-4 text-base leading-relaxed text-sakura-text placeholder:text-sakura-muted"
+          rows={3}
+          className="mt-2 h-24 w-full resize-y overflow-y-auto rounded-2xl border border-sakura-border bg-sakura-surface p-4 text-base leading-relaxed text-sakura-text placeholder:text-sakura-muted"
         />
         <div className="mt-3 flex flex-wrap gap-2 sm:gap-3">
           <button
@@ -1092,9 +1092,9 @@ export default function MainCounter() {
 
       <section
         aria-labelledby="manuscript-heading"
-        className="mt-6 rounded-[20px] border border-sakura-border bg-sakura-surface p-4 shadow-[0_2px_12px_rgba(85,70,165,0.06)] sm:p-6"
+        className="mt-4 rounded-[20px] border border-sakura-border bg-sakura-surface p-4 shadow-[0_2px_12px_rgba(85,70,165,0.06)] sm:p-5"
       >
-        <h2 id="manuscript-heading" className="text-xl font-bold">
+        <h2 id="manuscript-heading" className="text-lg font-bold">
           原稿用紙プレビュー（400字詰め・目安）
         </h2>
         <p className="mt-2 text-sm text-sakura-muted">
@@ -1148,9 +1148,9 @@ export default function MainCounter() {
 
       <section
         aria-labelledby="history-heading"
-        className="mt-6 scroll-mt-24 rounded-[20px] border border-sakura-border bg-sakura-surface p-4 shadow-[0_2px_12px_rgba(85,70,165,0.06)] sm:p-6"
+        className="mt-4 scroll-mt-24 rounded-[20px] border border-sakura-border bg-sakura-surface p-4 shadow-[0_2px_12px_rgba(85,70,165,0.06)] sm:p-5"
       >
-        <h2 id="history-heading" className="text-xl font-bold">
+        <h2 id="history-heading" className="text-lg font-bold">
           履歴（この端末だけに保存）
         </h2>
         <p className="mt-2 text-sm text-sakura-muted">
@@ -1232,9 +1232,9 @@ export default function MainCounter() {
 
       <section
         aria-labelledby="reconcile-heading"
-        className="mt-6 rounded-[20px] border border-sakura-border bg-sakura-surface p-4 shadow-[0_2px_12px_rgba(85,70,165,0.06)] sm:p-6"
+        className="mt-4 rounded-[20px] border border-sakura-border bg-sakura-surface p-4 shadow-[0_2px_12px_rgba(85,70,165,0.06)] sm:p-5"
       >
-        <h2 id="reconcile-heading" className="text-xl font-bold">
+        <h2 id="reconcile-heading" className="text-lg font-bold">
           なぜサイトやアプリで数が違うのか
         </h2>
         <ul className="mt-3 list-disc space-y-2 pl-5 text-sm leading-relaxed">
