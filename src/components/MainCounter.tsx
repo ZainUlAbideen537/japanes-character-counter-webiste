@@ -56,7 +56,7 @@ function StatCard({
       <p className="text-sm font-bold text-sakura-muted">{label}</p>
       <p
         className={`mt-1 font-bold tabular-nums text-sakura-text ${
-          primary ? "text-3xl sm:text-4xl" : "text-2xl"
+          primary ? "text-2xl sm:text-3xl" : "text-2xl"
         }`}
         aria-label={`${label} ${typeof value === "number" ? fmt(value) : value}`}
       >
@@ -130,6 +130,13 @@ export default function MainCounter() {
       // History is optional; ignore unreadable storage.
     }
   }, []);
+
+  useEffect(() => {
+    const el = textareaRef.current;
+    if (!el) return;
+    el.style.height = "auto";
+    el.style.height = `${Math.min(Math.max(el.scrollHeight, 128), 288)}px`;
+  }, [text]);
 
   const persistHistory = (entries: HistoryEntry[]) => {
     setHistory(entries);
@@ -489,8 +496,8 @@ export default function MainCounter() {
               );
             }}
             placeholder="ここに文章を入力、または貼り付けてください。"
-            rows={10}
-            className="mt-4 w-full resize-y rounded-2xl border border-sakura-border bg-sakura-surface p-4 text-base leading-relaxed text-sakura-text placeholder:text-sakura-muted"
+            rows={5}
+            className="mt-3 h-32 w-full resize-y overflow-y-auto rounded-2xl border border-sakura-border bg-sakura-surface p-4 text-base leading-relaxed text-sakura-text placeholder:text-sakura-muted sm:h-40"
           />
           <div className="mt-4 flex flex-wrap items-center gap-2 sm:gap-3">
             <button
@@ -592,7 +599,10 @@ export default function MainCounter() {
         </div>
       </section>
 
-      <section aria-label="主な数" className="mt-6">
+      <section
+        aria-label="主な数"
+        className="z-20 mt-4 sm:sticky sm:top-2 sm:rounded-[20px] sm:bg-sakura-bg/95 sm:py-2 sm:backdrop-blur"
+      >
         <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-5">
           {primaryStats.map((item, index) => (
             <div

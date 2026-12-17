@@ -3,14 +3,14 @@ import MainCounter from "@/components/MainCounter";
 export default function HomePage() {
   return (
     <div className="mx-auto w-full max-w-6xl px-4 sm:px-6">
-      <section className="py-8 text-center sm:py-12">
+      <section className="py-4 text-center sm:py-6">
         <p className="inline-block rounded-full bg-sakura-soft px-4 py-1 text-sm font-bold text-sakura-primary">
           日本語に最適化された文字数カウンター
         </p>
-        <h1 className="mt-4 text-3xl font-bold leading-snug sm:text-4xl">
+        <h1 className="mt-2 text-2xl font-bold leading-snug sm:text-3xl">
           文字数カウンター
         </h1>
-        <p className="mx-auto mt-3 max-w-2xl text-sakura-muted">
+        <p className="mx-auto mt-2 max-w-2xl text-sm text-sakura-muted">
           文章を入力すると、文字数・単語数・バイト数などをその場で数えます。
           レポート、志望理由書、ブログ、メールなど、文字数が決まっている文章の確認に使えます。
         </p>
