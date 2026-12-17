@@ -606,7 +606,7 @@ export default function MainCounter() {
 
       <section
         aria-label="主な数"
-        className="z-20 mt-4 sm:sticky sm:top-2 sm:rounded-[20px] sm:bg-sakura-bg/95 sm:py-2 sm:backdrop-blur"
+        className="mt-4"
       >
         <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-5">
           {primaryStats.map((item, index) => (
