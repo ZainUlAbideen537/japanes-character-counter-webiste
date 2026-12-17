@@ -555,7 +555,12 @@ export default function MainCounter() {
             </button>
             <button
               type="button"
-              onClick={() => saveToHistory(text)}
+              onClick={() => {
+                saveToHistory(text);
+                document
+                  .getElementById("history-heading")
+                  ?.scrollIntoView({ behavior: "smooth", block: "start" });
+              }}
               className="min-h-11 rounded-xl border border-sakura-border bg-sakura-surface px-5 py-2.5 font-bold text-sakura-text transition hover:bg-sakura-soft"
             >
               履歴に保存
@@ -1121,7 +1126,7 @@ export default function MainCounter() {
 
       <section
         aria-labelledby="history-heading"
-        className="mt-6 rounded-[20px] border border-sakura-border bg-sakura-surface p-4 shadow-[0_2px_12px_rgba(85,70,165,0.06)] sm:p-6"
+        className="mt-6 scroll-mt-24 rounded-[20px] border border-sakura-border bg-sakura-surface p-4 shadow-[0_2px_12px_rgba(85,70,165,0.06)] sm:p-6"
       >
         <h2 id="history-heading" className="text-xl font-bold">
           履歴（この端末だけに保存）
