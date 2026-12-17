@@ -575,21 +575,14 @@ export default function MainCounter() {
             </button>
             <button
               type="button"
-              onClick={() => {
-                saveToHistory(text);
-                setShowHistory(true);
-              }}
-              className="min-h-11 rounded-xl border border-sakura-border bg-sakura-surface px-5 py-2.5 font-bold text-sakura-text transition hover:bg-sakura-soft"
-            >
-              履歴に保存
-            </button>
-            <button
-              type="button"
               aria-expanded={showHistory}
-              onClick={() => setShowHistory((value) => !value)}
+              onClick={() => {
+                if (!showHistory && text.trim() !== "") saveToHistory(text, true);
+                setShowHistory((value) => !value);
+              }}
               className="min-h-11 rounded-xl border border-sakura-primary bg-sakura-surface px-5 py-2.5 font-bold text-sakura-primary transition hover:bg-sakura-soft"
             >
-              {showHistory ? "履歴を閉じる" : "履歴を見る"}
+              {showHistory ? "履歴を閉じる" : "履歴"}
             </button>
             {previousText !== null ? (
               <button
@@ -652,7 +645,7 @@ export default function MainCounter() {
         </label>
         {history.length === 0 ? (
           <p className="mt-3 text-sm text-sakura-muted">
-            まだ履歴がありません。文章を入力して「履歴に保存」を押してください。
+            まだ履歴がありません。文章を入力してから履歴を開くと、ここに保存されます。
           </p>
         ) : (
           <>
