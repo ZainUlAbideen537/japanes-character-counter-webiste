@@ -20,6 +20,12 @@ import {
   readingTimeSeconds,
   speechTimeSeconds,
 } from "./extras";
+import {
+  encodingBytes,
+  manuscriptCells,
+  novelEstimates,
+  xWeightedCount,
+} from "./platforms";
 
 export * from "./characters";
 export * from "./graphemes";
@@ -31,6 +37,7 @@ export * from "./sentences";
 export * from "./japanese-script";
 export * from "./width-analysis";
 export * from "./extras";
+export * from "./platforms";
 
 export interface TextStats extends ScriptBreakdown, WidthBreakdown {
   codePoints: number;
@@ -52,11 +59,25 @@ export interface TextStats extends ScriptBreakdown, WidthBreakdown {
   speechTimeSeconds: number;
   averageCharsPerLine: number;
   longestSentenceChars: number;
+  xWeighted: number;
+  xRemaining: number;
+  xUrlCount: number;
+  narouStyle: number;
+  pixivStyle: number;
+  shiftJisBytes: number;
+  eucJpBytes: number;
+  iso2022JpBytes: number;
+  manuscriptCellsUsed: number;
+  manuscriptCellSheets: number;
 }
 
 export function analyzeText(text: string): TextStats {
   const graphemes = countGraphemes(text);
   const words = countWords(text);
+  const x = xWeightedCount(text);
+  const novel = novelEstimates(text);
+  const encodings = encodingBytes(text);
+  const cells = manuscriptCells(text);
   return {
     codePoints: countCodePoints(text),
     codePointsNoWhitespace: countCodePointsWithoutWhitespace(text),
@@ -77,6 +98,16 @@ export function analyzeText(text: string): TextStats {
     speechTimeSeconds: speechTimeSeconds(text),
     averageCharsPerLine: averageCharsPerLine(text),
     longestSentenceChars: longestSentenceChars(text),
+    xWeighted: x.weighted,
+    xRemaining: x.remaining,
+    xUrlCount: x.urlCount,
+    narouStyle: novel.narouStyle,
+    pixivStyle: novel.pixivStyle,
+    shiftJisBytes: encodings.shiftJis,
+    eucJpBytes: encodings.eucJp,
+    iso2022JpBytes: encodings.iso2022Jp,
+    manuscriptCellsUsed: cells.cellsUsed,
+    manuscriptCellSheets: cells.sheets,
     ...analyzeScript(text),
     ...analyzeWidth(text),
   };

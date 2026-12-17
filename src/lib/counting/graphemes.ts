@@ -15,6 +15,12 @@ export function countGraphemesFallback(text: string): number {
   return countCodePoints(text);
 }
 
+export function graphemeSegments(text: string): string[] {
+  if (!hasSegmenter()) return Array.from(text);
+  const segmenter = new Intl.Segmenter("ja", { granularity: "grapheme" });
+  return [...segmenter.segment(text)].map((segment) => segment.segment);
+}
+
 export function countGraphemes(text: string): {
   count: number;
   approximate: boolean;

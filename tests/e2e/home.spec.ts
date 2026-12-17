@@ -39,7 +39,7 @@ test("clear and undo", async ({ page }) => {
   await page.goto("/");
   const editor = page.getByLabel("文章を入力してください");
   await editor.fill("テスト");
-  await page.getByRole("button", { name: "クリア" }).click();
+  await page.getByRole("button", { name: "クリア", exact: true }).click();
   await expect(editor).toHaveValue("");
   await page.getByRole("button", { name: "元に戻す" }).click();
   await expect(editor).toHaveValue("テスト");
@@ -125,4 +125,24 @@ test("dark mode toggle", async ({ page }) => {
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
   await page.getByRole("button", { name: "明るい表示" }).click();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+});
+
+test("platform, entry-sheet, compare and manuscript features work", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await page
+    .getByLabel("文章を入力してください")
+    .fill("　志望理由です。👨‍👩‍👧‍👦 https://example.com");
+  await expect(page.getByText("X（旧Twitter）換算")).toBeVisible();
+  await expect(page.getByText("小説投稿サイト（なろう系）目安")).toBeVisible();
+  await expect(page.getByText(/字下げが消えると/)).toBeVisible();
+  await page.getByRole("button", { name: "300字制限で確認" }).click();
+  await expect(page.getByLabel("文字数の上限")).toHaveValue("300");
+  await page.getByLabel("比べる文章", { exact: true }).fill("短い文");
+  await expect(page.getByText("差（比べる − 上）")).toBeVisible();
+  await page.getByRole("button", { name: "プレビューを表示" }).click();
+  await expect(page.getByLabel("原稿用紙プレビュー", { exact: true })).toBeVisible();
+  await expect(page.getByText("なぜサイトやアプリで数が違うのか")).toBeVisible();
+  await expect(page.getByText("Shift_JISバイト数")).toBeVisible();
 });

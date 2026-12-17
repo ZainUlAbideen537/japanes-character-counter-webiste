@@ -5,6 +5,8 @@ import {
   analyzeText,
   countCustom,
   countOccurrences,
+  entrySheetSimulation,
+  graphemeSegments,
   wordFrequency,
 } from "@/lib/counting";
 
@@ -23,9 +25,22 @@ function StatCard({
   note?: string;
   primary?: boolean;
 }) {
+  const [copied, setCopied] = useState(false);
+  const handleCopyValue = async () => {
+    try {
+      await navigator.clipboard.writeText(String(value));
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 1500);
+    } catch {
+      setCopied(false);
+    }
+  };
   return (
-    <div
-      className={`rounded-2xl border border-sakura-border bg-sakura-surface p-4 shadow-[0_2px_12px_rgba(85,70,165,0.06)] ${
+    <button
+      type="button"
+      onClick={handleCopyValue}
+      title="クリックでこの数をコピー"
+      className={`w-full rounded-2xl border border-sakura-border bg-sakura-surface p-4 text-left shadow-[0_2px_12px_rgba(85,70,165,0.06)] transition hover:bg-sakura-soft ${
         primary ? "sm:p-5" : ""
       }`}
     >
@@ -39,7 +54,10 @@ function StatCard({
         {typeof value === "number" ? fmt(value) : value}
       </p>
       {note ? <p className="mt-1 text-xs text-sakura-muted">{note}</p> : null}
-    </div>
+      {copied ? (
+        <p className="mt-1 text-xs font-bold text-sakura-success">コピーしました</p>
+      ) : null}
+    </button>
   );
 }
 
@@ -53,6 +71,13 @@ export default function MainCounter() {
   const [excludePunctuationSymbols, setExcludePunctuationSymbols] = useState(false);
   const [excludeHtmlTags, setExcludeHtmlTags] = useState(false);
   const [trackWord, setTrackWord] = useState("");
+  const [selectionCount, setSelectionCount] = useState(0);
+  const [rangeMin, setRangeMin] = useState("");
+  const [rangeMax, setRangeMax] = useState("");
+  const [compareText, setCompareText] = useState("");
+  const [showManuscript, setShowManuscript] = useState(false);
+  const [showScriptStats, setShowScriptStats] = useState(true);
+  const [showByteStats, setShowByteStats] = useState(true);
   const [limitInput, setLimitInput] = useState("");
   const [limitMetric, setLimitMetric] = useState<LimitMetric>("all");
   const [status, setStatus] = useState<{
@@ -83,6 +108,12 @@ export default function MainCounter() {
   );
 
   const frequentWords = useMemo(() => wordFrequency(text), [text]);
+  const entrySim = useMemo(() => entrySheetSimulation(text), [text]);
+  const compareStats = useMemo(() => analyzeText(compareText), [compareText]);
+  const manuscriptPreview = useMemo(
+    () => graphemeSegments(text).slice(0, 400),
+    [text],
+  );
   const trackedCount = useMemo(
     () => countOccurrences(text, trackWord),
     [text, trackWord],
@@ -169,6 +200,26 @@ export default function MainCounter() {
     }
   };
 
+  const handlePaste = async () => {
+    try {
+      const clipboardText = await navigator.clipboard.readText();
+      if (clipboardText === "") {
+        setStatus({ kind: "error", message: "クリップボードに文章がありません。" });
+        return;
+      }
+      setPreviousText(text === "" ? null : text);
+      setText(clipboardText);
+      setStatus({ kind: "success", message: "クリップボードの文章を貼り付けました。" });
+    } catch {
+      setStatus({
+        kind: "error",
+        message:
+          "貼り付けできませんでした。入力欄を選んで Ctrl+V（Macは Command+V）で貼り付けてください。",
+      });
+      textareaRef.current?.focus();
+    }
+  };
+
   const handleDownload = () => {
     if (text === "") {
       setStatus({ kind: "error", message: "保存する文章がありません。" });
@@ -224,6 +275,12 @@ export default function MainCounter() {
       ["全角文字", stats.fullWidth],
       ["半角文字", stats.halfWidth],
       ["原稿用紙400字詰め（枚）", stats.manuscriptSheets400],
+      ["X換算（280上限）", stats.xWeighted],
+      ["なろう系目安", stats.narouStyle],
+      ["pixiv系目安", stats.pixivStyle],
+      ["Shift_JISバイト数", stats.shiftJisBytes],
+      ["EUC-JPバイト数", stats.eucJpBytes],
+      ["ISO-2022-JPバイト数", stats.iso2022JpBytes],
     ];
     const csv = "\uFEFF" + rows.map((row) => row.join(",")).join("\r\n");
     const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
@@ -317,7 +374,23 @@ export default function MainCounter() {
     },
     { label: "1行あたりの平均", value: stats.averageCharsPerLine, note: "文字／行" },
     { label: "最も長い文", value: stats.longestSentenceChars, note: "文字（推定）" },
-  ];
+    {
+      label: "原稿用紙のマス目（目安）",
+      value: stats.manuscriptCellsUsed,
+      note: `字下げ込みで約${fmt(stats.manuscriptCellSheets)}枚`,
+    },
+    ...(showByteStats
+      ? [
+          { label: "Shift_JISバイト数", value: stats.shiftJisBytes },
+          { label: "EUC-JPバイト数", value: stats.eucJpBytes },
+          { label: "ISO-2022-JPバイト数", value: stats.iso2022JpBytes },
+        ]
+      : []),
+  ].filter(
+    (item) =>
+      showScriptStats ||
+      !["ひらがな", "カタカナ", "漢字", "英字", "数字"].includes(item.label),
+  );
 
   return (
     <div>
@@ -337,6 +410,14 @@ export default function MainCounter() {
             ref={textareaRef}
             value={text}
             onChange={(event) => handleChange(event.target.value)}
+            onSelect={(event) => {
+              const el = event.currentTarget;
+              setSelectionCount(
+                graphemeSegments(
+                  text.slice(el.selectionStart ?? 0, el.selectionEnd ?? 0),
+                ).length,
+              );
+            }}
             placeholder="ここに文章を入力、または貼り付けてください。"
             rows={10}
             className="mt-4 w-full resize-y rounded-2xl border border-sakura-border bg-sakura-surface p-4 text-base leading-relaxed text-sakura-text placeholder:text-sakura-muted"
@@ -348,6 +429,13 @@ export default function MainCounter() {
               className="min-h-11 rounded-xl bg-sakura-primary px-5 py-2.5 font-bold text-sakura-on-primary transition hover:bg-sakura-primary-hover"
             >
               テキストをコピー
+            </button>
+            <button
+              type="button"
+              onClick={handlePaste}
+              className="min-h-11 rounded-xl border border-sakura-primary bg-sakura-surface px-5 py-2.5 font-bold text-sakura-primary transition hover:bg-sakura-soft"
+            >
+              貼り付け
             </button>
             <button
               type="button"
@@ -405,6 +493,13 @@ export default function MainCounter() {
               クリア
             </button>
           </div>
+          {selectionCount > 0 ? (
+            <p className="mt-3 text-sm" aria-live="polite">
+              選択範囲：{" "}
+              <strong className="text-xl tabular-nums">{fmt(selectionCount)}</strong>{" "}
+              文字（表示上の数）
+            </p>
+          ) : null}
           <div aria-live="polite" className="min-h-7">
             {status ? (
               <p
@@ -498,6 +593,24 @@ export default function MainCounter() {
                 />
                 HTMLタグを除く
               </label>
+              <label className="flex min-h-11 cursor-pointer items-center gap-3">
+                <input
+                  type="checkbox"
+                  checked={showScriptStats}
+                  onChange={(event) => setShowScriptStats(event.target.checked)}
+                  className="h-5 w-5 accent-[#5546A5]"
+                />
+                文字種の統計を表示する
+              </label>
+              <label className="flex min-h-11 cursor-pointer items-center gap-3">
+                <input
+                  type="checkbox"
+                  checked={showByteStats}
+                  onChange={(event) => setShowByteStats(event.target.checked)}
+                  className="h-5 w-5 accent-[#5546A5]"
+                />
+                バイト数の統計を表示する
+              </label>
             </div>
             <p className="mt-3 text-sm text-sakura-muted">
               この設定で数えると{" "}
@@ -577,6 +690,51 @@ export default function MainCounter() {
                 上限を入力すると、残りの文字数が表示されます。
               </p>
             )}
+            <div className="mt-5 grid grid-cols-2 gap-3">
+              <div>
+                <label htmlFor="range-min" className="font-bold">
+                  目標の下限
+                </label>
+                <input
+                  id="range-min"
+                  type="number"
+                  inputMode="numeric"
+                  min={0}
+                  value={rangeMin}
+                  onChange={(event) => setRangeMin(event.target.value)}
+                  placeholder="例：1000"
+                  className="mt-2 min-h-11 w-full rounded-xl border border-sakura-border bg-sakura-surface px-3 py-2.5"
+                />
+              </div>
+              <div>
+                <label htmlFor="range-max" className="font-bold">
+                  目標の上限
+                </label>
+                <input
+                  id="range-max"
+                  type="number"
+                  inputMode="numeric"
+                  min={0}
+                  value={rangeMax}
+                  onChange={(event) => setRangeMax(event.target.value)}
+                  placeholder="例：2000"
+                  className="mt-2 min-h-11 w-full rounded-xl border border-sakura-border bg-sakura-surface px-3 py-2.5"
+                />
+              </div>
+            </div>
+            {rangeMin !== "" || rangeMax !== "" ? (
+              <p className="mt-3 text-sm" aria-live="polite">
+                {(() => {
+                  const min = Number.parseInt(rangeMin, 10);
+                  const max = Number.parseInt(rangeMax, 10);
+                  if (Number.isFinite(min) && limitCount < min)
+                    return `目標まであと ${fmt(min - limitCount)} 文字です。`;
+                  if (Number.isFinite(max) && limitCount > max)
+                    return `目標を ${fmt(limitCount - max)} 文字超えています。`;
+                  return "目標の範囲に入っています。";
+                })()}
+              </p>
+            ) : null}
           </div>
         </div>
       </section>
@@ -653,6 +811,263 @@ export default function MainCounter() {
             )}
           </div>
         </div>
+      </section>
+
+
+      <section
+        aria-labelledby="platform-heading"
+        className="mt-6 rounded-[20px] border border-sakura-border bg-sakura-surface p-4 shadow-[0_2px_12px_rgba(85,70,165,0.06)] sm:p-6"
+      >
+        <h2 id="platform-heading" className="text-xl font-bold">
+          投稿先ごとの数え方（目安）
+        </h2>
+        <div className="mt-4 grid gap-3 sm:grid-cols-3 sm:gap-4">
+          <StatCard
+            label="X（旧Twitter）換算"
+            value={`${fmt(stats.xWeighted)} / 280`}
+            note={
+              stats.xRemaining >= 0
+                ? `あと${fmt(stats.xRemaining)}。日本語・絵文字は2、リンクは23で計算`
+                : `${fmt(Math.abs(stats.xRemaining))}超えています。日本語・絵文字は2、リンクは23`
+            }
+          />
+          <StatCard
+            label="小説投稿サイト（なろう系）目安"
+            value={stats.narouStyle}
+            note="ルビ・空白・改行を除いた数"
+          />
+          <StatCard
+            label="pixiv系目安"
+            value={stats.pixivStyle}
+            note="空白・改行も1文字として数える方式"
+          />
+        </div>
+        <div
+          className="mt-4 h-3 overflow-hidden rounded-full bg-sakura-soft"
+          role="progressbar"
+          aria-label="Xの280文字までの割合"
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-valuenow={Math.min(100, Math.round((stats.xWeighted / 280) * 100))}
+        >
+          <div
+            className={`h-full rounded-full transition-[width] duration-300 ${
+              stats.xRemaining < 0 ? "bg-sakura-error" : "bg-sakura-primary"
+            }`}
+            style={{
+              width: `${Math.min(100, (stats.xWeighted / 280) * 100)}%`,
+            }}
+          />
+        </div>
+        <p className="mt-2 text-xs text-sakura-muted">
+          Xの数え方は公式の公開ルール（日本語・絵文字は2、英数字は1、リンクは23）で計算しています。投稿先の仕様が変わると数がずれる場合があります。
+        </p>
+      </section>
+
+      <section
+        aria-labelledby="entry-heading"
+        className="mt-6 rounded-[20px] border border-sakura-border bg-sakura-surface p-4 shadow-[0_2px_12px_rgba(85,70,165,0.06)] sm:p-6"
+      >
+        <h2 id="entry-heading" className="text-xl font-bold">
+          エントリーシートの貼り付けチェック（目安）
+        </h2>
+        <p className="mt-2 text-sm text-sakura-muted">
+          応募フォームに貼り付けると、行頭の字下げ（全角空白）が消えて文字数が変わることがあります。消えた場合の数を先に確認できます。
+        </p>
+        <p className="mt-3 text-sm" aria-live="polite">
+          貼り付け前 <strong className="tabular-nums">{fmt(entrySim.before)}</strong>{" "}
+          文字 → 字下げが消えると{" "}
+          <strong className="tabular-nums">{fmt(entrySim.after)}</strong> 文字（
+          {fmt(entrySim.removedIndentChars)}文字の字下げが消える計算）
+        </p>
+        <div className="mt-4 flex flex-wrap gap-2 sm:gap-3">
+          {[300, 400].map((preset) => (
+            <button
+              key={preset}
+              type="button"
+              onClick={() => {
+                setLimitInput(String(preset));
+                setLimitMetric("all");
+                setStatus({
+                  kind: "success",
+                  message: `文字数の上限を${preset}文字に設定しました。`,
+                });
+              }}
+              className="min-h-11 rounded-xl border border-sakura-primary bg-sakura-surface px-5 py-2.5 font-bold text-sakura-primary transition hover:bg-sakura-soft"
+            >
+              {preset}字制限で確認
+            </button>
+          ))}
+          <button
+            type="button"
+            onClick={() => {
+              if (entrySim.simulated === text) return;
+              setPreviousText(text);
+              setText(entrySim.simulated);
+              setStatus({
+                kind: "success",
+                message: "字下げを消した文章に置き換えました。元に戻すこともできます。",
+              });
+            }}
+            className="min-h-11 rounded-xl border border-sakura-border bg-sakura-surface px-5 py-2.5 font-bold text-sakura-text transition hover:bg-sakura-soft"
+          >
+            字下げを消した文章にする
+          </button>
+        </div>
+      </section>
+
+      <section
+        aria-labelledby="compare-heading"
+        className="mt-6 rounded-[20px] border border-sakura-border bg-sakura-surface p-4 shadow-[0_2px_12px_rgba(85,70,165,0.06)] sm:p-6"
+      >
+        <h2 id="compare-heading" className="text-xl font-bold">
+          2つの文章を比べる
+        </h2>
+        <label htmlFor="compare-text" className="mt-4 block font-bold">
+          比べる文章
+        </label>
+        <textarea
+          id="compare-text"
+          value={compareText}
+          onChange={(event) => setCompareText(event.target.value)}
+          placeholder="比べたい文章を入力してください。上の文章はそのまま残ります。"
+          rows={5}
+          className="mt-2 w-full resize-y rounded-2xl border border-sakura-border bg-sakura-surface p-4 text-base leading-relaxed text-sakura-text placeholder:text-sakura-muted"
+        />
+        <div className="mt-3 flex flex-wrap gap-2 sm:gap-3">
+          <button
+            type="button"
+            onClick={() => setCompareText(text)}
+            className="min-h-11 rounded-xl border border-sakura-primary bg-sakura-surface px-5 py-2.5 font-bold text-sakura-primary transition hover:bg-sakura-soft"
+          >
+            上の文章をここに入れる
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setPreviousText(text === "" ? null : text);
+              setText(compareText);
+              setCompareText(text);
+            }}
+            className="min-h-11 rounded-xl border border-sakura-border bg-sakura-surface px-5 py-2.5 font-bold text-sakura-text transition hover:bg-sakura-soft"
+          >
+            入れ替える
+          </button>
+          <button
+            type="button"
+            onClick={() => setCompareText("")}
+            className="min-h-11 rounded-xl border border-sakura-border bg-sakura-surface px-5 py-2.5 font-bold text-sakura-error transition hover:bg-sakura-soft"
+          >
+            比べる文章をクリア
+          </button>
+        </div>
+        <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4 sm:gap-4">
+          <StatCard label="上の文章" value={stats.codePoints} note="文字" />
+          <StatCard label="比べる文章" value={compareStats.codePoints} note="文字" />
+          <StatCard
+            label="差（比べる − 上）"
+            value={compareStats.codePoints - stats.codePoints}
+            note="文字"
+          />
+          <StatCard
+            label="空白を除いた差"
+            value={
+              compareStats.codePointsNoWhitespace - stats.codePointsNoWhitespace
+            }
+            note="文字"
+          />
+        </div>
+      </section>
+
+      <section
+        aria-labelledby="manuscript-heading"
+        className="mt-6 rounded-[20px] border border-sakura-border bg-sakura-surface p-4 shadow-[0_2px_12px_rgba(85,70,165,0.06)] sm:p-6"
+      >
+        <h2 id="manuscript-heading" className="text-xl font-bold">
+          原稿用紙プレビュー（400字詰め・目安）
+        </h2>
+        <p className="mt-2 text-sm text-sakura-muted">
+          段落の最初は1マス空ける計算で、最初の400字を表示します。学校や出版社でルールが違う場合があります。
+        </p>
+        <div className="mt-4 flex flex-wrap gap-2 sm:gap-3">
+          <button
+            type="button"
+            onClick={() => setShowManuscript((value) => !value)}
+            className="min-h-11 rounded-xl border border-sakura-primary bg-sakura-surface px-5 py-2.5 font-bold text-sakura-primary transition hover:bg-sakura-soft"
+          >
+            {showManuscript ? "プレビューを閉じる" : "プレビューを表示"}
+          </button>
+          {showManuscript ? (
+            <button
+              type="button"
+              onClick={() => window.print()}
+              className="min-h-11 rounded-xl border border-sakura-border bg-sakura-surface px-5 py-2.5 font-bold text-sakura-text transition hover:bg-sakura-soft"
+            >
+              印刷する
+            </button>
+          ) : null}
+        </div>
+        {showManuscript ? (
+          <div
+            aria-label="原稿用紙プレビュー"
+            className="mt-4 overflow-x-auto rounded-2xl border border-sakura-border bg-sakura-soft p-4"
+          >
+            <div
+              className="mx-auto grid w-max grid-flow-col grid-rows-[repeat(20,minmax(0,1fr))] gap-0 [direction:rtl]"
+              style={{ writingMode: "vertical-rl" }}
+            >
+              {Array.from({ length: 400 }, (_, index) => (
+                <span
+                  key={index}
+                  className="flex h-7 w-7 items-center justify-center border border-sakura-border bg-sakura-surface text-sm text-sakura-text"
+                >
+                  {manuscriptPreview[index] === "\n"
+                    ? ""
+                    : (manuscriptPreview[index] ?? "")}
+                </span>
+              ))}
+            </div>
+          </div>
+        ) : null}
+      </section>
+
+      <section
+        aria-labelledby="reconcile-heading"
+        className="mt-6 rounded-[20px] border border-sakura-border bg-sakura-surface p-4 shadow-[0_2px_12px_rgba(85,70,165,0.06)] sm:p-6"
+      >
+        <h2 id="reconcile-heading" className="text-xl font-bold">
+          なぜサイトやアプリで数が違うのか
+        </h2>
+        <ul className="mt-3 list-disc space-y-2 pl-5 text-sm leading-relaxed">
+          <li>
+            空白・改行を含めるかどうかで変わります。この文章では空白・改行が{" "}
+            <strong className="tabular-nums">{fmt(stats.whitespace)}</strong>{" "}
+            文字あるため、含めると {fmt(stats.codePoints)} 文字、除くと{" "}
+            {fmt(stats.codePointsNoWhitespace)} 文字です。
+          </li>
+          <li>
+            絵文字の数え方が違います。見た目の数は{" "}
+            <strong className="tabular-nums">{fmt(stats.graphemes)}</strong>{" "}
+            文字ですが、絵文字を部品ごとに数える方式では{" "}
+            {fmt(stats.codePoints)} 文字、UTF-16方式では {fmt(stats.utf16Units)}{" "}
+            単位になります。
+          </li>
+          <li>
+            半角を0.5文字とする提出先では{" "}
+            <strong className="tabular-nums">{fmt(stats.halfWidthAsHalf)}</strong>{" "}
+            文字換算になります（全角{fmt(stats.fullWidth)}・半角
+            {fmt(stats.halfWidth)}）。
+          </li>
+          <li>
+            Xでは日本語と絵文字が2、リンクが23で計算されるため、この文章は{" "}
+            <strong className="tabular-nums">{fmt(stats.xWeighted)}</strong>{" "}
+            / 280 です。
+          </li>
+          <li>
+            改行を2バイト（CRLF）で数えるツールでは、バイト数が行数ぶん多く表示されます。このサイトのUTF-8は{" "}
+            {fmt(stats.bytes)} バイトです。
+          </li>
+        </ul>
       </section>
 
       <div
